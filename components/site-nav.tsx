@@ -4,7 +4,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Home, Upload, LayoutDashboard, BarChart3, Lightbulb, Zap, type LucideIcon } from 'lucide-react'
 
+import { FileText } from 'lucide-react'
+
 const iconMap: Record<string, LucideIcon> = {
+  FileText,
   Home,
   Upload,
   LayoutDashboard,

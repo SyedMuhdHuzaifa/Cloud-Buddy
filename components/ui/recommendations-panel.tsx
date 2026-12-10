@@ -1,10 +1,11 @@
 'use client'
+import { API_ORIGIN } from '@/lib/api-origin'
 
 import React, { useState } from 'react'
 import { Zap, AlertTriangle, CheckCircle2, Clock, ChevronDown, ChevronUp, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = API_ORIGIN
 
 interface Recommendation {
   id: string

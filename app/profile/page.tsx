@@ -1,4 +1,5 @@
 'use client'
+import { API_ORIGIN } from '@/lib/api-origin'
 
 import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -213,7 +214,7 @@ export default function ProfilePage() {
         return
       }
 
-      const response = await fetch('http://localhost:8000/api/sync/start', {
+      const response = await fetch(API_ORIGIN + '/api/sync/start', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

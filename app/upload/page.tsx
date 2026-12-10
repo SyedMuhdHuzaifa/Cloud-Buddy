@@ -1,4 +1,5 @@
 'use client'
+import { API_ORIGIN } from '@/lib/api-origin'
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -6,9 +7,9 @@ import { FileUp, FolderOpen, UploadCloud } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { isLoggedIn } from '@/lib/auth'
+import { authHeaders, isLoggedIn } from '@/lib/auth'
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+const API_BASE_URL = API_ORIGIN
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) {
@@ -83,6 +84,7 @@ export default function UploadPage() {
 
       const response = await fetch(`${API_BASE_URL}/api/upload`, {
         method: 'POST',
+        headers: authHeaders(),
         body: formData,
       })
 
@@ -105,6 +107,7 @@ export default function UploadPage() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/analyze-sample`, {
         method: 'POST',
+        headers: authHeaders(),
       })
 
       if (!response.ok) {
