@@ -293,13 +293,13 @@ async def test_credentials(user: dict = Depends(get_current_user)):
 # ---------------------------------------------------------------------------
 
 @app.post("/api/upload")
-async def upload_cur_file(file: UploadFile = File(...)):
+def upload_cur_file(file: UploadFile = File(...)):
     """
     Upload a CUR CSV file for analysis
     """
     try:
         # Read file content
-        content = await file.read()
+        content = file.file.read()
         
         # Parse CUR file
         parser = CURParser()
@@ -352,7 +352,7 @@ async def upload_cur_file(file: UploadFile = File(...)):
 
 
 @app.post("/api/analyze-sample")
-async def analyze_sample_data():
+def analyze_sample_data():
     """
     Analyze sample CUR data without file upload
     Used for quick demo
