@@ -4,7 +4,7 @@ A Next.js and FastAPI prototype for reviewing AWS cost data, estimating emission
 
 ## Local setup
 
-Use Node.js 20.9 or newer, Python 3.10 or newer, and a local PostgreSQL database. In the root, run `npm ci` and `npm run dev`. In a separate terminal, enter `backend`, install with `python -m pip install -r requirements.txt`, set `DATABASE_URL` to your PostgreSQL DSN, then run `python -m uvicorn main:app --host 127.0.0.1 --port 8000`.
+Use Node.js 20.9 or newer and Python 3.10 or newer. In the root, run `npm ci` and `npm run dev`. In a separate terminal, enter `backend`, install with `python -m pip install -r requirements.txt`, then run `python -m uvicorn main:app --host 127.0.0.1 --port 8000`. The backend creates its local SQLite databases on startup.
 
 ## Architecture
 
