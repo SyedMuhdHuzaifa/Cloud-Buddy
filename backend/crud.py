@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from models import Base, DailyUsage, Forecast, AuditLog
 
 BACKEND_DIR = Path(__file__).resolve().parent
-DEFAULT_DB_PATH = BACKEND_DIR / "cloudbuddy.db"
+DEFAULT_DB_PATH = Path(os.environ.get("CLOUDBUDDY_DATA_DIR") or BACKEND_DIR) / "cloudbuddy.db"
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
     f"sqlite:///{DEFAULT_DB_PATH.as_posix()}",

@@ -1,9 +1,10 @@
+import { API_ORIGIN } from '@/lib/api-origin'
 /**
  * Client-side auth helpers for CloudBuddy.
  * Stores JWT in localStorage and provides login/signup/logout utilities.
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE_URL = API_ORIGIN;
 
 export interface AuthUser {
   id: string;

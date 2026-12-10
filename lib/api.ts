@@ -1,6 +1,7 @@
+import { API_ORIGIN } from '@/lib/api-origin'
 import { authHeaders } from './auth';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API_BASE_URL = API_ORIGIN;
 
 export interface AnalysisResponse {
   report_id: string;
@@ -46,6 +47,7 @@ export const apiClient = {
 
     const response = await fetch(`${API_BASE_URL}/api/upload`, {
       method: 'POST',
+      headers: authHeaders(),
       body: formData,
     });
 
@@ -62,6 +64,7 @@ export const apiClient = {
   async analyzeSample(): Promise<AnalysisResponse> {
     const response = await fetch(`${API_BASE_URL}/api/analyze-sample`, {
       method: 'POST',
+      headers: authHeaders(),
     });
 
     if (!response.ok) {
@@ -75,7 +78,7 @@ export const apiClient = {
    * Get full analysis for a report
    */
   async getAnalysis(reportId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/analysis/${reportId}`);
+    const response = await fetch(`${API_BASE_URL}/api/analysis/${reportId}`, { headers: authHeaders() });
 
     if (!response.ok) {
       throw new Error('Failed to fetch analysis');
@@ -88,7 +91,7 @@ export const apiClient = {
    * Get green score for a report
    */
   async getGreenScore(reportId: string) {
-    const response = await fetch(`${API_BASE_URL}/api/green-score/${reportId}`);
+    const response = await fetch(`${API_BASE_URL}/api/green-score/${reportId}`, { headers: authHeaders() });
 
     if (!response.ok) {
       throw new Error('Failed to fetch green score');

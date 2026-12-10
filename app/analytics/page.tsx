@@ -1,4 +1,5 @@
 'use client'
+import { API_ORIGIN } from '@/lib/api-origin'
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -9,7 +10,7 @@ import { RecommendationsPanel } from '@/components/ui/recommendations-panel'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = API_ORIGIN
 
 interface DashboardData {
   history: any[]

@@ -13,6 +13,7 @@ const inter = Inter({ subsets: ['latin'], display: 'swap' })
 const navigationItems = [
   { href: '/', label: 'Home', icon: 'Home' },
   { href: '/upload', label: 'Upload', icon: 'Upload' },
+  { href: '/reports', label: 'Reports', icon: 'FileText' },
   { href: '/dashboard', label: 'Dashboard', icon: 'LayoutDashboard' },
   { href: '/analytics', label: 'Analytics', icon: 'BarChart3' },
   { href: '/recommendations', label: 'Recommendations', icon: 'Lightbulb' },

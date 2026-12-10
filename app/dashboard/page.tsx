@@ -1,4 +1,5 @@
 'use client'
+import { API_ORIGIN } from '@/lib/api-origin'
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -23,7 +24,7 @@ import { Card } from '@/components/ui/card'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { isLoggedIn } from '@/lib/auth'
 
-const API_BASE = 'http://localhost:8000'
+const API_BASE = API_ORIGIN
 
 interface Analysis {
   raw_data: any

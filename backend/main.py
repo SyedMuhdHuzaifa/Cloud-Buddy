@@ -1,3 +1,4 @@
+from reports import init_reports, list_reports, read_report, save_report
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -51,6 +52,7 @@ app = FastAPI(
 
 # Create all tables on startup
 init_db()         # creates: users, user_credentials
+init_reports()
 init_etl_db()     # creates: daily_usage, forecasts
 
 
@@ -72,8 +74,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# In-memory storage for analyses (in production, use database)
-analyses_cache: Dict[str, Dict] = {}
 
 # ---------------------------------------------------------------------------
 # JWT / Auth helpers
@@ -83,6 +83,8 @@ JWT_ALGORITHM = os.environ.get("ALGORITHM", "HS256")
 _expire_minutes = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", 1440))
 JWT_EXPIRY_DELTA = timedelta(minutes=_expire_minutes)
 security = HTTPBearer()
+optional_security = HTTPBearer(auto_error=False)
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 def _create_token(user_id: str) -> str:
@@ -111,6 +113,24 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
     return user
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_security)
+) -> dict | None:
+    return get_current_user(credentials) if credentials else None
+
+
+def require_report(report_id: str, user: dict | None) -> dict:
+    report = read_report(report_id, user["id"] if user else None)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report
+
+
+@app.get("/api/reports")
+def get_reports(user: dict = Depends(get_current_user)):
+    return list_reports(user["id"])
 
 
 # ---------------------------------------------------------------------------
@@ -198,7 +218,7 @@ async def google_auth(body: GoogleAuthRequest):
 
         google_user = verify_res.json()
         # Verify the email matches what the frontend sent
-        if google_user.get("email") != email:
+        if google_user.get("email") != email or google_user.get("email_verified") is not True:
             raise HTTPException(status_code=401, detail="Email mismatch in token verification")
     except http_requests.RequestException:
         raise HTTPException(status_code=502, detail="Failed to verify Google token")
@@ -293,13 +313,15 @@ async def test_credentials(user: dict = Depends(get_current_user)):
 # ---------------------------------------------------------------------------
 
 @app.post("/api/upload")
-async def upload_cur_file(file: UploadFile = File(...)):
+def upload_cur_file(file: UploadFile = File(...), user: dict = Depends(get_current_user)):
     """
     Upload a CUR CSV file for analysis
     """
     try:
         # Read file content
-        content = await file.read()
+        content = file.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Upload exceeds 10 MB")
         
         # Parse CUR file
         parser = CURParser()
@@ -330,7 +352,7 @@ async def upload_cur_file(file: UploadFile = File(...)):
         report_id = str(uuid.uuid4())
         
         # Cache the analysis
-        analyses_cache[report_id] = {
+        analysis = {
             "raw_data": raw_data,
             "processed_data": processed_data,
             "anomalies": anomalies,
@@ -340,19 +362,22 @@ async def upload_cur_file(file: UploadFile = File(...)):
             "total_potential_savings": total_savings
         }
         
+        save_report(report_id, user["id"], (file.filename or "Cost report")[:255], analysis)
         return {
             "report_id": report_id,
             "status": "success",
             "message": f"Analysis complete. Found {len(recommendations)} recommendations.",
-            "analysis": analyses_cache[report_id]
+            "analysis": analysis
         }
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/api/analyze-sample")
-async def analyze_sample_data():
+def analyze_sample_data(user: dict | None = Depends(get_optional_user)):
     """
     Analyze sample CUR data without file upload
     Used for quick demo
@@ -391,7 +416,7 @@ async def analyze_sample_data():
         report_id = str(uuid.uuid4())
         
         # Cache the analysis
-        analyses_cache[report_id] = {
+        analysis = {
             "raw_data": raw_data,
             "processed_data": processed_data,
             "anomalies": anomalies,
@@ -401,26 +426,23 @@ async def analyze_sample_data():
             "total_potential_savings": total_savings
         }
         
+        save_report(report_id, user["id"] if user else None, "Example AWS costs", analysis)
         return {
             "report_id": report_id,
             "status": "success",
             "message": "Sample data analysis complete",
-            "analysis": analyses_cache[report_id]
+            "analysis": analysis
         }
     
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.get("/api/analysis/{report_id}")
-async def get_analysis(report_id: str):
-    """
-    Get detailed analysis for a report
-    """
-    if report_id not in analyses_cache:
-        raise HTTPException(status_code=404, detail="Report not found")
-    
-    return analyses_cache[report_id]
+def get_analysis(report_id: str, user: dict | None = Depends(get_optional_user)):
+    return require_report(report_id, user)
 
 
 @app.post("/api/sync/start")
@@ -439,33 +461,17 @@ async def start_data_sync(body: SyncRequest = SyncRequest(), user: dict = Depend
 
 
 @app.get("/api/green-score/{report_id}")
-async def get_green_score(report_id: str):
-    """
-    Get green score for a report
-    """
-    if report_id not in analyses_cache:
-        raise HTTPException(status_code=404, detail="Report not found")
-    
-    return analyses_cache[report_id]["green_score"]
+def get_green_score(report_id: str, user: dict | None = Depends(get_optional_user)):
+    return require_report(report_id, user)["green_score"]
 
 
 @app.get("/api/recommendations/{report_id}")
-async def get_recommendations_endpoint(report_id: str, user: dict = Depends(get_current_user)):
-    """
-    Get recommendations for a report.
-    Now routes through the new optimizer module.
-    """
-    if report_id not in analyses_cache:
-        raise HTTPException(status_code=404, detail="Report not found")
-    
-    # Get recommendations from the new optimizer module
-    recommendations = get_recommendations(user["id"])
-    
-    analysis = analyses_cache[report_id]
+def get_recommendations_endpoint(report_id: str, user: dict = Depends(get_current_user)):
+    analysis = require_report(report_id, user)
     return {
-        "recommendations": recommendations,
+        "recommendations": analysis["recommendations"],
         "total_potential_savings": analysis["total_potential_savings"],
-        "green_score": analysis["green_score"]
+        "green_score": analysis["green_score"],
     }
 
 

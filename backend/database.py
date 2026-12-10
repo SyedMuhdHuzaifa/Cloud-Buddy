@@ -13,7 +13,8 @@ from cryptography.fernet import Fernet
 # Encryption key management
 # ---------------------------------------------------------------------------
 
-_DB_DIR = os.path.dirname(os.path.abspath(__file__))
+_DB_DIR = os.environ.get("CLOUDBUDDY_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+os.makedirs(_DB_DIR, exist_ok=True)
 _SECRET_KEY_PATH = os.path.join(_DB_DIR, ".secret_key")
 DB_PATH = os.path.join(_DB_DIR, "cloudbuddy.db")
 

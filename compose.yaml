@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      CLOUDBUDDY_API_INTERNAL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+  api:
+    build: ./backend
+    environment:
+      CLOUDBUDDY_DATA_DIR: /data
+      AUTOMATION_DATABASE_URL: sqlite+aiosqlite:////data/automation.db
+      AWS_EC2_METADATA_DISABLED: "true"
+    volumes:
+      - cloudbuddy_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=3).read()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  cloudbuddy_data:
